@@ -1,21 +1,21 @@
 ---
-title: "Quickstart"
-description: "Create your first Agent Skill and see it work in VS Code."
+title: "快速入门"
+description: "创建你的第一个 Agent Skill 并在 VS Code 中体验它的运行效果。"
 ---
 
-In this tutorial, you'll create a skill that gives an agent the capability to roll dice using a random number generator.
+在本教程中，你将创建一个 Skill，赋予智能体使用随机数生成器掷骰子的能力。
 
-## Prerequisites
+## 前置条件
 
-- [VS Code](https://code.visualstudio.com/) with [GitHub Copilot](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot)
+- 已安装 [GitHub Copilot](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot) 扩展的 [VS Code](https://code.visualstudio.com/)
 
 <Note>
-This tutorial uses VS Code, but Agent Skills are an open format. The same skill works in any compatible agent, including Claude Code and OpenAI Codex.
+本教程以 VS Code 为例，但 Agent Skills 是一种开放格式。同一个 Skill 可以在任何兼容的智能体中运行，包括 Claude Code 和 OpenAI Codex。
 </Note>
 
-## Create the skill
+## 创建 Skill
 
-A skill is a folder containing a `SKILL.md` file. VS Code looks for skills in `.agents/skills/` by default. Create `.agents/skills/roll-dice/SKILL.md` in your project:
+一个 Skill 是一个包含 `SKILL.md` 文件的文件夹。VS Code 默认在 `.agents/skills/` 目录下查找 Skills。在你的项目中创建 `.agents/skills/roll-dice/SKILL.md`：
 
 ````markdown .agents/skills/roll-dice/SKILL.md
 ---
@@ -38,43 +38,43 @@ Replace `<sides>` with the number of sides on the die (e.g., 6 for a standard
 die, 20 for a d20).
 ````
 
-That's it — one file, under 20 lines. Here's what each part does:
+就是这么简单——只需一个文件，不到 20 行。以下是各部分的作用：
 
-- **`name`** — A short identifier for the skill. Must match the folder name.
-- **`description`** — Tells the agent when to use this skill. This is how the agent decides whether to activate it.
-- **The body** — Instructions the agent follows when the skill activates. Here, the agent is instructed to generate a random number using a terminal command, substituting the number of sides from the user's request.
+- **`name`** — Skill 的简短标识符，必须与文件夹名称一致。
+- **`description`** — 告诉智能体何时使用该 Skill，这是智能体决定是否激活它的依据。
+- **正文（Body）** — Skill 激活后智能体遵循的指令。在这里，指令要求智能体使用终端命令生成随机数，并将用户请求中的骰子面数替换进去。
 
-## Try it out
+## 亲自试用
 
-1. Open your project in VS Code.
-2. Open the Copilot Chat panel.
-3. Select **Agent** mode from the mode dropdown at the bottom of the chat panel.
-4. Type `/skills` to confirm that `roll-dice` appears in the list. If it doesn't, check that the file is at `.agents/skills/roll-dice/SKILL.md` relative to your project root.
-5. Ask: **"Roll a d20"**
+1. 在 VS Code 中打开你的项目。
+2. 打开 Copilot Chat 面板。
+3. 在聊天面板底部的模式下拉菜单中选择 **Agent** 模式。
+4. 输入 `/skills` 确认列表中出现了 `roll-dice`。如果没有出现，请检查文件路径是否为相对于项目根目录的 `.agents/skills/roll-dice/SKILL.md`。
+5. 提问：**"Roll a d20"**（或"掷一个 20 面骰子"）
 
-The agent should activate the `roll-dice` skill. It may ask for permission to run a terminal command — allow it. It will run the command and return a random number between 1 and 20.
+智能体应该会激活 `roll-dice` Skill。它可能会请求运行终端命令的权限——点击允许即可。随后它会执行命令并返回一个 1 到 20 之间的随机数。
 
 <Note>
-Tool-use reliability varies across models — some follow skill instructions and run commands consistently, while others may attempt to answer on their own. If the agent responds without running a terminal command, try selecting a different model from the model dropdown.
+不同模型的工具调用稳定性存在差异——有些模型会稳定地遵循 Skill 指令并运行命令，而有些模型可能会尝试直接自己作答。如果智能体没有运行终端命令就直接回复，请尝试在模型下拉菜单中切换其他模型。
 </Note>
 
-## How it works
+## 工作原理
 
-Here's what happened behind the scenes:
+幕后发生了以下过程：
 
-1. **Discovery** — When the chat session started, the agent scanned default skill directories and found your skill. It read only the `name` and `description`, just enough to know when the skill might be relevant.
+1. **发现（Discovery）** — 当对话会话开始时，智能体扫描默认的 Skill 目录并找到你的 Skill。它只读取了 `name` 和 `description`，刚好足以判断何时可能用到该 Skill。
 
-2. **Activation** — When you asked about rolling dice, the agent matched your question to the skill's description and loaded the full `SKILL.md` body into context.
+2. **激活（Activation）** — 当你询问掷骰子时，智能体将你的问题与 Skill 的描述进行匹配，并将完整的 `SKILL.md` 正文加载到上下文中。
 
-3. **Execution** — The agent followed the instructions in the body, adapting the terminal command to the number of sides in your request.
+3. **执行（Execution）** — 智能体遵循正文中的指令，根据你请求中的面数调整并执行终端命令。
 
-This process uses **progressive disclosure** to let the agent access many skills without loading all their instructions up front.
+这一过程利用了**渐进式披露（Progressive Disclosure）**机制，使智能体能够访问大量 Skills，而无需预先加载所有指令。
 
-## Next steps
+## 下一步
 
-You've created a working Agent Skill. From here:
+你已经成功创建了一个可用的 Agent Skill。接下来可以继续阅读：
 
-- **[Best practices](/skill-creation/best-practices)** — How to write skills that are well-scoped and effective.
-- **[Optimizing skill descriptions](/skill-creation/optimizing-descriptions)** — Test and improve your skill's description so it activates on the right prompts.
-- **[Specification](/specification)** — The complete format reference for `SKILL.md` files.
-- **[Example skills](https://github.com/anthropics/skills)** — Browse real-world skills on GitHub.
+- **[最佳实践](/skill-creation/best-practices)** — 如何编写作用域合理且高效的 Skills。
+- **[优化 Skill 描述](/skill-creation/optimizing-descriptions)** — 测试并改进 Skill 的 `description`，使其在正确的提示词下触发。
+- **[格式规范](/specification)** — `SKILL.md` 文件的完整格式参考。
+- **[示例 Skills](https://github.com/anthropics/skills)** — 在 GitHub 上浏览真实世界中的 Skills。

@@ -1,168 +1,168 @@
 ---
-title: "How to add skills support to your agent"
-sidebarTitle: "Adding skills support"
-description: "A guide for adding Agent Skills support to an AI agent or development tool."
+title: "如何为你的智能体添加 Skills 支持"
+sidebarTitle: "添加 Skills 支持"
+description: "为 AI 智能体或开发工具接入 Agent Skills 支持的完整指南。"
 ---
 
-This guide walks through how to add Agent Skills support to an AI agent or development tool. It covers the full lifecycle: discovering skills, telling the model about them, loading their content into context, and keeping that content effective over time.
+本指南详细介绍了如何为 AI 智能体或开发工具添加 Agent Skills 支持，涵盖完整生命周期：发现 Skills、向模型披露它们、将其内容加载到上下文中，以及在会话期间持续维护这些内容的有效性。
 
-The core integration is the same regardless of your agent's architecture. The implementation details vary based on two factors:
+无论你的智能体架构如何，核心集成逻辑都是一致的。具体实现细节主要取决于两个因素：
 
-- **Where do skills live?** A locally-running agent can scan the user's filesystem for skill directories. A cloud-hosted or sandboxed agent will need an alternative discovery mechanism — an API, a remote registry, or bundled assets.
-- **How does the model access skill content?** If the model has file-reading capabilities, it can read `SKILL.md` files directly. Otherwise, you'll provide a dedicated tool or inject skill content into the prompt programmatically.
+- **Skills 存放在哪里？** 本地运行的智能体可以扫描用户的文件系统来查找 Skill 目录；云端托管或沙盒化的智能体则需要替代的发现机制——例如 API、远程注册表或内置静态资源。
+- **模型如何访问 Skill 内容？** 如果模型具备文件读取能力，它可以直接读取 `SKILL.md` 文件；否则，你需要提供一个专用工具，或者通过程序将 Skill 内容注入提示词中。
 
-The guide notes where these differences matter. You don't need to support every scenario — follow the path that fits your agent.
+本指南会在这些差异产生影响的地方作出说明。你无需支持所有场景——选择最适合你智能体的方案即可。
 
-**Prerequisites**: Familiarity with the [Agent Skills specification](/specification), which defines the `SKILL.md` file format, frontmatter fields, and directory conventions.
+**前置知识**：熟悉 [Agent Skills 格式规范](/specification)，该规范定义了 `SKILL.md` 文件格式、frontmatter 字段和目录约定。
 
-## The core principle: progressive disclosure
+## 核心原则：渐进式披露
 
-Every skills-compatible agent follows the same three-tier loading strategy:
+所有兼容 Skills 的智能体都遵循相同的三层加载策略：
 
-| Tier | What's loaded | When | Token cost |
-|------|--------------|------|------------|
-| 1. Catalog | Name + description | Session start | ~50-100 tokens per skill |
-| 2. Instructions | Full `SKILL.md` body | When the skill is activated | &lt;5000 tokens (recommended) |
-| 3. Resources | Scripts, references, assets | When the instructions reference them | Varies |
+| 层级 | 加载内容 | 加载时机 | Token 成本 |
+|------|----------|----------|------------|
+| 1. 目录（Catalog） | 名称 + 描述 | 会话启动时 | 每个 Skill 约 50-100 tokens |
+| 2. 指令（Instructions） | 完整的 `SKILL.md` 正文 | Skill 被激活时 | 建议 &lt;5000 tokens |
+| 3. 资源（Resources） | 脚本、参考资料、静态资产 | 指令引用它们时 | 按需变化 |
 
-The model sees the catalog from the start, so it knows what skills are available. When it decides a skill is relevant, it loads the full instructions. If those instructions reference supporting files, the model loads them individually as needed.
+模型从一开始就能看到目录，因此知道有哪些 Skills 可用。当它判断某个 Skill 与当前任务相关时，便会加载完整指令。如果指令中引用了辅助文件，模型再按需逐个加载它们。
 
-This keeps the base context small while giving the model access to specialized knowledge on demand. An agent with 20 installed skills doesn't pay the token cost of 20 full instruction sets upfront — only the ones actually used in a given conversation.
+这种方式既保持了基础上下文的精简，又能让模型按需获取专业知识。即使安装了 20 个 Skills，智能体也无需在启动时预先支付 20 份完整指令的 Token 成本——只需为当前对话中实际用到的 Skill 付费。
 
-## Step 1: Discover skills
+## 第 1 步：发现 Skills
 
-At session startup, find all available skills and load their metadata.
+在会话启动时，查找所有可用的 Skills 并加载其元数据。
 
-### Where to scan
+### 扫描位置
 
-Which directories you scan depends on your agent's environment. Most locally-running agents scan at least two scopes:
+扫描哪些目录取决于智能体的运行环境。大多数本地运行的智能体至少会扫描两个作用域：
 
-- **Project-level** (relative to the working directory): Skills specific to a project or repository.
-- **User-level** (relative to the home directory): Skills available across all projects for a given user.
+- **项目级（Project-level）**（相对于工作目录）：特定于某个项目或代码仓库的 Skills。
+- **用户级（User-level）**（相对于用户主目录）：对当前用户在所有项目中都可用的 Skills。
 
-Other scopes are possible too — for example, organization-wide skills deployed by an admin, or skills bundled with the agent itself. The right set of scopes depends on your agent's deployment model.
+也可以支持其他作用域——例如由管理员部署的组织级 Skills，或智能体自身内置的 Skills。合适的作用域集合取决于你的智能体部署模式。
 
-Within each scope, consider scanning both a **client-specific directory** and the **`.agents/skills/` convention**:
+在每个作用域内，建议同时扫描**客户端专用目录**和 **`.agents/skills/` 通用约定**：
 
-| Scope | Path | Purpose |
-|-------|------|---------|
-| Project | `<project>/.<your-client>/skills/` | Your client's native location |
-| Project | `<project>/.agents/skills/` | Cross-client interoperability |
-| User | `~/.<your-client>/skills/` | Your client's native location |
-| User | `~/.agents/skills/` | Cross-client interoperability |
+| 作用域 | 路径 | 用途 |
+|--------|------|------|
+| 项目级 | `<project>/.<your-client>/skills/` | 客户端原生路径 |
+| 项目级 | `<project>/.agents/skills/` | 跨客户端互操作 |
+| 用户级 | `~/.<your-client>/skills/` | 客户端原生路径 |
+| 用户级 | `~/.agents/skills/` | 跨客户端互操作 |
 
-The `.agents/skills/` paths have emerged as a widely-adopted convention for cross-client skill sharing. While the Agent Skills specification does not mandate where skill directories live (it only defines what goes inside them), scanning `.agents/skills/` means skills installed by other compliant clients are automatically visible to yours, and vice versa.
+`.agents/skills/` 路径已成为跨客户端共享 Skills 的广泛约定。虽然 Agent Skills 规范并未强制规定 Skill 目录必须放在哪里（它只定义了目录内部的结构），但扫描 `.agents/skills/` 意味着其他兼容客户端安装的 Skills 会自动对你的客户端可见，反之亦然。
 
 <Note>
-Some implementations also scan `.claude/skills/` (both project-level and user-level) for pragmatic compatibility, since many existing skills are installed there. Other additional locations include ancestor directories up to the git root (useful for monorepos), [XDG](https://specifications.freedesktop.org/basedir-spec/latest/) config directories, and user-configured paths.
+出于实用兼容性考虑，部分实现还会扫描 `.claude/skills/`（包括项目级和用户级），因为许多现有 Skills 都安装在那里。其他常见扩展位置还包括：向上追溯至 Git 根目录的祖先目录（适用于 Monorepo）、[XDG](https://specifications.freedesktop.org/basedir-spec/latest/) 配置目录以及用户自定义路径。
 </Note>
 
-### What to scan for
+### 扫描目标
 
-Within each skills directory, look for **subdirectories containing a file named exactly `SKILL.md`**:
+在每个 Skills 目录中，查找**包含名为 `SKILL.md` 的文件的子目录**：
 
 ```
 ~/.agents/skills/
 ├── pdf-processing/
-│   ├── SKILL.md          ← discovered
+│   ├── SKILL.md          ← 已发现
 │   └── scripts/
 │       └── extract.py
 ├── data-analysis/
-│   └── SKILL.md          ← discovered
-└── README.md             ← ignored (not a skill directory)
+│   └── SKILL.md          ← 已发现
+└── README.md             ← 忽略（不是 Skill 目录）
 ```
 
-Practical scanning rules:
+实用的扫描规则：
 
-- Skip directories that won't contain skills, such as `.git/` and `node_modules/`
-- Optionally respect `.gitignore` to avoid scanning build artifacts
-- Set reasonable bounds (e.g., max depth of 4-6 levels, max 2000 directories) to prevent runaway scanning in large directory trees
+- 跳过不会包含 Skills 的目录，如 `.git/` 和 `node_modules/`
+- 可选地遵循 `.gitignore`，避免扫描构建产物
+- 设置合理的边界（例如最大深度 4-6 层，最多扫描 2000 个目录），防止在大型目录树中扫描失控
 
-### Handling name collisions
+### 处理名称冲突
 
-When two skills share the same `name`, apply a deterministic precedence rule.
+当两个 Skill 共享同一个 `name` 时，应用确定性的优先级规则。
 
-The universal convention across existing implementations: **project-level skills override user-level skills.**
+现有实现中普遍遵循的约定是：**项目级 Skills 覆盖用户级 Skills。**
 
-Within the same scope (e.g., two skills named `code-review` found under both `<project>/.agents/skills/` and `<project>/.<your-client>/skills/`), either first-found or last-found is acceptable — pick one and be consistent. Log a warning when a collision occurs so the user knows a skill was shadowed.
+在同一作用域内（例如在 `<project>/.agents/skills/` 和 `<project>/.<your-client>/skills/` 下同时发现了名为 `code-review` 的 Skill），采用先发现优先或后发现优先均可——选定一种并保持一致。发生冲突时记录一条警告日志，让用户知道某个 Skill 已被覆盖。
 
-### Trust considerations
+### 信任考量
 
-Project-level skills come from the repository being worked on, which may be untrusted (e.g., a freshly cloned open-source project). Consider gating project-level skill loading on a trust check — only load them if the user has marked the project folder as trusted. This prevents untrusted repositories from silently injecting instructions into the agent's context.
+项目级 Skills 来自当前正在处理的代码仓库，而该仓库可能是不可信的（例如刚克隆下来的开源项目）。建议对项目级 Skill 的加载进行信任检查——仅在用户将该文件夹标记为受信任后才加载。这能防止不可信仓库悄悄向智能体上下文中注入指令。
 
-### Cloud-hosted and sandboxed agents
+### 云端托管与沙盒化的智能体
 
-If your agent runs in a container or on a remote server, it won't have access to the user's local filesystem. Discovery needs to work differently depending on the skill scope:
+如果你的智能体运行在容器或远程服务器上，它无法访问用户的本地文件系统。此时发现机制需要根据 Skill 作用域进行调整：
 
-- **Project-level skills** are often the easiest case. If the agent operates on a cloned repository (even inside a sandbox), project-level skills travel with the code and can be scanned from the repo's directory tree.
-- **User-level and organization-level skills** don't exist in the sandbox. You'll need to provision them from an external source — for example, cloning a configuration repository, accepting skill URLs or packages through your agent's settings, or letting users upload skill directories through a web UI.
-- **Built-in skills** can be packaged as static assets within the agent's deployment artifact, making them available in every session without external fetching.
+- **项目级 Skills** 通常是最容易处理的。如果智能体操作的是克隆后的仓库（即使在沙盒内部），项目级 Skills 会随代码一起存在，可以直接从仓库目录树中扫描。
+- **用户级和组织级 Skills** 在沙盒中并不存在。你需要从外部来源提供它们——例如克隆配置仓库、通过智能体设置接收 Skill URL 或压缩包，或允许用户通过 Web UI 上传 Skill 目录。
+- **内置 Skills** 可以作为静态资源打包进智能体的部署产物中，无需外部拉取即可在每次会话中使用。
 
-Once skills are available to the agent, the rest of the lifecycle — parsing, disclosure, activation — works the same.
+一旦 Skills 对智能体可用，后续生命周期——解析、披露、激活——的工作方式完全相同。
 
-## Step 2: Parse `SKILL.md` files
+## 第 2 步：解析 `SKILL.md` 文件
 
-For each discovered `SKILL.md`, extract the metadata and body content.
+对于每个发现的 `SKILL.md`，提取其元数据和正文内容。
 
-### Frontmatter extraction
+### 提取 Frontmatter
 
-A `SKILL.md` file has two parts: YAML frontmatter between `---` delimiters, and a markdown body after the closing delimiter. To parse:
+`SKILL.md` 文件由两部分组成：位于 `---` 分隔符之间的 YAML frontmatter，以及闭合分隔符之后的 Markdown 正文。解析步骤如下：
 
-1. Find the opening `---` at the start of the file and the closing `---` after it.
-2. Parse the YAML block between them. Extract `name` and `description` (required), plus any optional fields.
-3. Everything after the closing `---`, trimmed, is the skill's body content.
+1. 找到文件开头的第一个 `---` 以及之后的闭合 `---`。
+2. 解析两者之间的 YAML 块，提取 `name` 和 `description`（必需），以及任何可选字段。
+3. 闭合 `---` 之后的所有内容（去除首尾空白）即为 Skill 的正文内容。
 
-See the [specification](/specification) for the full set of frontmatter fields and their constraints.
+请参阅[格式规范](/specification)了解 frontmatter 字段的完整集合及其约束条件。
 
-### Handling malformed YAML
+### 处理格式不规范的 YAML
 
-Skill files authored for other clients may contain technically invalid YAML that their parsers happen to accept. The most common issue is unquoted values containing colons:
+为其他客户端编写的 Skill 文件可能包含严格来说不合法、但被那些客户端解析器容错接受的 YAML。最常见的问题是包含冒号但未加引号的值：
 
 ```yaml
-# Technically invalid YAML — the colon breaks parsing
+# 技术上无效的 YAML —— 冒号破坏了解析
 description: Use this skill when: the user asks about PDFs
 ```
 
-Consider a fallback that wraps such values in quotes or converts them to YAML block scalars before retrying. This improves cross-client compatibility at minimal cost.
+可以考虑增加一个兜底策略：在重试解析前，自动为这类值加上引号或将其转换为 YAML 块标量。这能以极低的成本显著提升跨客户端兼容性。
 
-### Lenient validation
+### 宽松校验
 
-Warn on issues but still load the skill when possible:
+遇到非致命问题时发出警告，但仍尽可能加载该 Skill：
 
-- Name doesn't match the parent directory name → warn, load anyway
-- Name exceeds 64 characters → warn, load anyway
-- Description is missing or empty → skip the skill (a description is essential for disclosure), log the error
-- YAML is completely unparseable → skip the skill, log the error
+- `name` 与父目录名称不匹配 → 发出警告，照常加载
+- `name` 超过 64 个字符 → 发出警告，照常加载
+- `description` 缺失或为空 → 跳过该 Skill（描述对于披露至关重要），记录错误
+- YAML 完全无法解析 → 跳过该 Skill，记录错误
 
-Record diagnostics so they can be surfaced to the user (in a debug command, log file, or UI), but don't block skill loading on cosmetic issues.
+记录诊断信息以便向用户展示（通过调试命令、日志文件或 UI），但不要因为细微的格式问题就彻底阻断 Skill 加载。
 
 <Note>
-The [specification](/specification) defines strict constraints on the `name` field (matching the parent directory, character set, max length). The lenient approach above deliberately relaxes these to improve compatibility with skills authored for other clients.
+[格式规范](/specification)对 `name` 字段定义了严格约束（匹配父目录、字符集、最大长度）。上述宽松策略是有意放宽这些限制，以提高对其他客户端所编写 Skills 的兼容性。
 </Note>
 
-### What to store
+### 需要存储的数据
 
-At minimum, each skill record needs three fields:
+至少，每条 Skill 记录需要包含三个字段：
 
-| Field | Description |
-|-------|-------------|
-| `name` | From frontmatter |
-| `description` | From frontmatter |
-| `location` | Absolute path to the `SKILL.md` file |
+| 字段 | 说明 |
+|------|------|
+| `name` | 来自 frontmatter |
+| `description` | 来自 frontmatter |
+| `location` | `SKILL.md` 文件的绝对路径 |
 
-Store these in an in-memory map keyed by `name` for fast lookup during activation.
+将它们存储在以 `name` 为键的内存映射（Map）中，以便在激活时快速查找。
 
-You can also store the **body** (the markdown content after the frontmatter) at discovery time, or read it from `location` at activation time. Storing it makes activation faster; reading it at activation time uses less memory in aggregate and picks up changes to skill files between activations.
+你可以选择在发现阶段就一并缓存**正文**（frontmatter 之后的 Markdown 内容），也可以在激活时再从 `location` 读取。预先缓存能让激活更快；激活时读取则占用更少的总体内存，并且能感知到激活之间对 Skill 文件的修改。
 
-The skill's **base directory** (the parent directory of `location`) is needed later to resolve relative paths and enumerate bundled resources — derive it from `location` when needed.
+后续解析相对路径和枚举打包资源时，还需要用到 Skill 的**基础目录（base directory）**（即 `location` 的父目录）——需要时从 `location` 派生即可。
 
-## Step 3: Disclose available skills to the model
+## 第 3 步：向模型披露可用 Skills
 
-Tell the model what skills exist without loading their full content. This is [tier 1 of progressive disclosure](#the-core-principle-progressive-disclosure).
+在不加载完整内容的前提下，告诉模型存在哪些 Skills。这就是[渐进式披露的第一层](#the-core-principle-progressive-disclosure)。
 
-### Building the skill catalog
+### 构建 Skill 目录
 
-For each discovered skill, include `name`, `description`, and optionally `location` (the path to the `SKILL.md` file) in whatever structured format suits your stack — XML, JSON, or a bulleted list all work:
+对于每个发现的 Skill，将其 `name`、`description` 以及可选的 `location`（`SKILL.md` 文件路径）以适合你技术栈的结构化格式组织起来——XML、JSON 或项目符号列表均可：
 
 ```xml
 <available_skills>
@@ -179,25 +179,25 @@ For each discovered skill, include `name`, `description`, and optionally `locati
 </available_skills>
 ```
 
-The `location` field serves two purposes: it enables file-read activation (see [Step 4](#step-4-activate-skills)), and it gives the model a base path for resolving relative references in the skill body (like `scripts/evaluate.py`). If your dedicated activation tool provides the skill directory path in its result (see [Structured wrapping](#structured-wrapping) in Step 4), you can omit `location` from the catalog. Otherwise, include it.
+`location` 字段有两个作用：它支持通过文件读取方式激活（见[第 4 步](#step-4-activate-skills)），同时为模型提供了用于解析 Skill 正文中相对路径引用（如 `scripts/evaluate.py`）的基础路径。如果你的专用激活工具会在返回结果中提供 Skill 目录路径（见第 4 步中的[结构化包装](#structured-wrapping)），则可以在目录中省略 `location`；否则请保留它。
 
-Each skill adds roughly 50-100 tokens to the catalog. Even with dozens of skills installed, the catalog remains compact.
+每个 Skill 大约只会给目录增加 50-100 个 tokens。即使安装了数十个 Skills，目录依然非常紧凑。
 
-### Where to place the catalog
+### 目录放置位置
 
-Two approaches are common:
+有两种常见做法：
 
-**System prompt section**: Add the catalog as a labeled section in the system prompt, preceded by brief instructions on how to use skills. This is the simplest approach and works with any model that has access to a file-reading tool.
+**系统提示词（System prompt）区块**：在系统提示词中将目录作为带标签的独立区块加入，并在前面附上关于如何使用 Skills 的简短说明。这是最简单的方案，适用于任何具备文件读取工具的模型。
 
-**Tool description**: Embed the catalog in the description of a dedicated skill-activation tool (see [Step 4](#step-4-activate-skills)). This keeps the system prompt clean and naturally couples discovery with activation.
+**工具描述（Tool description）**：将目录嵌入到专用 Skill 激活工具的描述中（见[第 4 步](#step-4-activate-skills)）。这能保持系统提示词整洁，并自然地将发现与激活耦合在一起。
 
-Both work. System prompt placement is simpler and more broadly compatible; tool description embedding is cleaner when you have a dedicated activation tool.
+两种方式都有效。放在系统提示词中更简单且兼容性更广；当你拥有专用激活工具时，嵌入工具描述则更干净。
 
-### Behavioral instructions
+### 行为指令
 
-Include a short instruction block alongside the catalog telling the model how and when to use skills. The wording depends on which activation mechanism you support (see [Step 4](#step-4-activate-skills)):
+在目录旁附带一小段指令，告诉模型何时以及如何使用 Skills。具体措辞取决于你支持的激活机制（见[第 4 步](#step-4-activate-skills)）：
 
-**If the model activates skills by reading files:**
+**如果模型通过读取文件来激活 Skills：**
 
 ```
 The following skills provide specialized instructions for specific tasks.
@@ -207,7 +207,7 @@ When a skill references relative paths, resolve them against the skill's
 directory (the parent of SKILL.md) and use absolute paths in tool calls.
 ```
 
-**If the model activates skills via a dedicated tool:**
+**如果模型通过专用工具来激活 Skills：**
 
 ```
 The following skills provide specialized instructions for specific tasks.
@@ -215,65 +215,65 @@ When a task matches a skill's description, call the activate_skill tool
 with the skill's name to load its full instructions.
 ```
 
-Keep these instructions concise. The goal is to tell the model that skills exist and how to load them — the skill content itself provides the detailed instructions once loaded.
+保持这些指令简洁明了。其目的是告诉模型 Skills 的存在以及加载方式——一旦加载，Skill 本身会提供详细的操作指令。
 
-### Filtering
+### 过滤
 
-Some skills should be excluded from the catalog. Common reasons:
+部分 Skill 应当从目录中排除。常见原因包括：
 
-- The user has disabled the skill in settings
-- A permission system denies access to the skill
-- The skill has opted out of model-driven activation (e.g., via a `disable-model-invocation` flag)
+- 用户在设置中禁用了该 Skill
+- 权限系统拒绝访问该 Skill
+- 该 Skill 选择退出模型自动激活（例如通过 `disable-model-invocation` 标志）
 
-**Hide filtered skills entirely** from the catalog rather than listing them and blocking at activation time. This prevents the model from wasting turns attempting to load skills it can't use.
+**将过滤掉的 Skills 彻底从目录中隐藏**，而不是列出来再在激活时拦截。这可以防止模型浪费对话轮次去尝试加载无法使用的 Skills。
 
-### When no skills are available
+### 当没有可用 Skills 时
 
-If no skills are discovered, omit the catalog and behavioral instructions entirely. Don't show an empty `<available_skills/>` block or register a skill tool with no valid options — this would confuse the model.
+如果未发现任何 Skills，请彻底省略目录和行为指令。不要展示一个空的 `<available_skills/>` 块，也不要注册一个没有任何有效选项的 Skill 工具——这会让模型感到困惑。
 
-## Step 4: Activate skills
+## 第 4 步：激活 Skills
 
-When the model or user selects a skill, deliver the full instructions into the conversation context. This is [tier 2 of progressive disclosure](#the-core-principle-progressive-disclosure).
+当模型或用户选中某个 Skill 时，将其完整指令交付到对话上下文中。这就是[渐进式披露的第二层](#the-core-principle-progressive-disclosure)。
 
-### Model-driven activation
+### 模型驱动激活
 
-Most implementations rely on the model's own judgment as the activation mechanism, rather than implementing harness-side trigger matching or keyword detection. The model reads the catalog (from [Step 3](#step-3-disclose-available-skills-to-the-model)), decides a skill is relevant to the current task, and loads it.
+大多数实现依赖模型自身的判断作为激活机制，而不是在客户端侧实现触发词匹配或关键词检测。模型阅读目录（来自[第 3 步](#step-3-disclose-available-skills-to-the-model)），判断某个 Skill 与当前任务相关，然后加载它。
 
-Two implementation patterns:
+两种实现模式：
 
-**File-read activation**: The model calls its standard file-read tool with the `SKILL.md` path from the catalog. No special infrastructure needed — the agent's existing file-reading capability is sufficient. The model receives the file content as a tool result. This is the simplest approach when the model has file access.
+**文件读取激活**：模型使用标准的文件读取工具去读取目录中给出的 `SKILL.md` 路径。无需特殊基础设施——智能体现有的读文件能力就足够了，模型会以工具返回结果的形式收到文件内容。当模型具备文件访问权限时，这是最简单的方案。
 
-**Dedicated tool activation**: Register a tool (e.g., `activate_skill`) that takes a skill name and returns the content. This is required when the model can't read files directly, and optional (but useful) even when it can. Advantages over raw file reads:
+**专用工具激活**：注册一个工具（例如 `activate_skill`），接收 Skill 名称并返回其内容。当模型无法直接读取文件时这是必需的；即使模型能读文件，这种方式也很有用。相比直接读文件，它的优势在于：
 
-- Control what content is returned — e.g., strip YAML frontmatter or preserve it (see [What the model receives](#what-the-model-receives) below)
-- Wrap content in structured tags for identification during context management
-- List bundled resources (e.g., `references/*`) alongside the instructions
-- Enforce permissions or prompt for user consent
-- Track activation for analytics
+- 控制返回内容——例如剥离 YAML frontmatter 或予以保留（见下文[模型接收的内容](#what-the-model-receives)）
+- 用结构化标签包装内容，便于在上下文管理期间识别
+- 在返回指令的同时列出打包的资源文件（如 `references/*`）
+- 强制执行权限校验或请求用户确认
+- 追踪激活情况用于数据分析
 
 <Tip>
-If you use a dedicated activation tool, constrain the `name` parameter to the set of valid skill names (e.g., as an enum in the tool schema). This prevents the model from hallucinating nonexistent skill names. If no skills are available, don't register the tool at all.
+如果你使用专用激活工具，请将 `name` 参数约束为有效 Skill 名称的集合（例如在工具 Schema 中定义为枚举 enum）。这能防止模型产生幻觉、调用不存在的 Skill 名称。如果没有可用 Skills，则根本不要注册该工具。
 </Tip>
 
-### User-explicit activation
+### 用户显式激活
 
-Users should also be able to activate skills directly, without waiting for the model to decide. The most common pattern is a **slash command or mention syntax** (`/skill-name` or `$skill-name`) that the harness intercepts. The specific syntax is up to you — the key idea is that the harness handles the lookup and injection, so the model receives skill content without needing to take an activation action itself.
+用户也应该能够直接激活 Skills，而无需等待模型自己决定。最常见的模式是**斜杠命令或提及语法**（`/skill-name` 或 `$skill-name`），由运行框架拦截处理。具体语法由你决定——核心思路是框架负责查找并注入内容，使模型无需自己发起激活操作即可获得 Skill 指令。
 
-An autocomplete widget (listing available skills as the user types) can also make this discoverable.
+自动补全组件（在用户输入时列出可用 Skills）也能大幅提升这一功能的易用性。
 
-### What the model receives
+### 模型接收的内容
 
-When a skill is activated, the model receives the skill's instructions. Two options for what exactly that content looks like:
+当 Skill 被激活时，模型会收到该 Skill 的指令。关于具体返回什么内容，有两种选择：
 
-**Full file**: The model sees the entire `SKILL.md` including YAML frontmatter. This is the natural outcome with file-read activation, where the model reads the raw file. It's also a valid choice for dedicated tools. The frontmatter may contain fields useful at activation time — for example, [`compatibility`](/specification#compatibility-field) notes environment requirements that could inform how the model executes the skill's instructions.
+**完整文件**：模型看到包含 YAML frontmatter 在内的整个 `SKILL.md`。这是文件读取激活的自然结果，也是专用工具的可行选择。frontmatter 中可能包含在激活时有用的信息——例如 [`compatibility`](/specification#compatibility-field) 说明了环境要求，有助于指导模型如何执行指令。
 
-**Body only (frontmatter stripped)**: The harness parses and removes the YAML frontmatter, returning only the markdown instructions. Among existing implementations with dedicated activation tools, most take this approach — stripping the frontmatter after extracting `name` and `description` during discovery.
+**仅正文（剥离 frontmatter）**：运行框架解析并移除 YAML frontmatter，只返回 Markdown 指令。在使用专用激活工具的现有实现中，大多数采用这种方式——在发现阶段提取完 `name` 和 `description` 后即剥离 frontmatter。
 
-Both approaches work in practice.
+两种方式在实践中都行之有效。
 
-### Structured wrapping
+### 结构化包装
 
-If you use a dedicated activation tool, consider wrapping skill content in identifying tags. For example:
+如果你使用专用激活工具，建议用标识标签将 Skill 内容包装起来。例如：
 
 ```xml
 <skill_content name="pdf-processing">
@@ -295,41 +295,41 @@ Relative paths in this skill are relative to the skill directory.
 </skill_content>
 ```
 
-This has practical benefits:
+这样做有以下实际好处：
 
-- The model can clearly distinguish skill instructions from other conversation content
-- The harness can identify skill content during context compaction ([Step 5](#step-5-manage-skill-context-over-time))
-- Bundled resources are surfaced to the model without being eagerly loaded
+- 模型可以清晰地区分 Skill 指令与其他对话内容
+- 运行框架可以在上下文压缩期间识别出 Skill 内容（[第 5 步](#step-5-manage-skill-context-over-time)）
+- 打包的资源得以向模型展示，同时又不会提前全量加载
 
-### Listing bundled resources
+### 列出打包资源
 
-When a dedicated activation tool returns skill content, it can also enumerate supporting files (scripts, references, assets) in the skill directory — but it should **not eagerly read them**. The model loads specific files on demand using its file-read tools when the skill's instructions reference them.
+当专用激活工具返回 Skill 内容时，它还可以枚举 Skill 目录中的辅助文件（脚本、参考资料、静态资产）——但**不应主动读取它们的内容**。当 Skill 指令中引用了特定文件时，模型再使用文件读取工具按需加载。
 
-For large skill directories, consider capping the listing and noting that it may be incomplete.
+对于较大的 Skill 目录，建议限制枚举数量并注明列表可能不完整。
 
-### Permission allowlisting
+### 权限白名单
 
-If your agent has a permission system that gates file access, **allowlist skill directories** so the model can read bundled resources without triggering user confirmation prompts. Without this, every reference to a bundled script or reference file results in a permission dialog, breaking the flow for skills that include resources beyond the `SKILL.md` itself.
+如果你的智能体有控制文件访问的权限系统，请**将 Skill 目录加入白名单**，以便模型能够读取打包资源而不会频繁触发用户确认弹窗。否则，每次引用打包脚本或参考文件都会弹出权限确认框，严重打断包含多资源的 Skill 的执行流程。
 
-## Step 5: Manage skill context over time
+## 第 5 步：持续管理 Skill 上下文
 
-Once skill instructions are in the conversation context, keep them effective for the duration of the session.
+一旦 Skill 指令进入对话上下文，就要在整个会话期间保持其有效性。
 
-### Protect skill content from context compaction
+### 保护 Skill 内容免受上下文压缩影响
 
-If your agent truncates or summarizes older messages when the context window fills up, **exempt skill content from pruning**. Skill instructions are durable behavioral guidance — losing them mid-conversation silently degrades the agent's performance without any visible error. The model continues operating but without the specialized instructions the skill provided.
+当上下文窗口填满时，如果你的智能体会截断或摘要压缩早期消息，**请将 Skill 内容豁免于裁剪之外**。Skill 指令属于持久性的行为指导——在对话中途丢失它们会导致智能体性能静默下降，且没有任何显式报错。模型会继续运行，但失去了该 Skill 提供的专业指导。
 
-Common approaches:
+常见做法：
 
-- Flag skill tool outputs as protected so the pruning algorithm skips them
-- Use the [structured tags](#structured-wrapping) from Step 4 to identify skill content and preserve it during compaction
+- 将 Skill 工具的输出标记为受保护内容，使裁剪算法跳过它们
+- 利用第 4 步中的[结构化标签](#structured-wrapping)识别 Skill 内容并在压缩期间予以保留
 
-### Deduplicate activations
+### 激活去重
 
-Consider tracking which skills have been activated in the current session. If the model (or user) attempts to load a skill that's already in context, you can skip the re-injection to avoid the same instructions appearing multiple times in the conversation.
+建议追踪当前会话中已激活的 Skills。如果模型（或用户）试图加载已经在上下文中的 Skill，可以跳过重复注入，避免相同的指令在对话中多次出现。
 
-### Subagent delegation (optional)
+### 子智能体委派（可选）
 
-This is an advanced pattern only supported by some clients. Instead of injecting skill instructions into the main conversation, the skill is run in a **separate subagent session**. The subagent receives the skill instructions, performs the task, and returns a summary of its work to the main conversation.
+这是一种仅部分客户端支持的高级模式。不是将 Skill 指令注入主对话，而是在**独立的子智能体会话**中运行该 Skill。子智能体接收 Skill 指令、执行任务，然后向主对话返回工作摘要。
 
-This pattern is useful when a skill's workflow is complex enough to benefit from a dedicated, focused session.
+当某个 Skill 的工作流足够复杂、适合在独立专注的会话中执行时，这种模式非常有用。

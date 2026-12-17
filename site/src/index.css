@@ -1,0 +1,124 @@
+@import "tailwindcss";
+@import "../../docs/style.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Prose & documentation typography */
+.doc-prose h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-top: 2.25rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgb(228 228 231 / 0.7);
+  scroll-margin-top: 5rem;
+}
+.dark .doc-prose h2 {
+  border-bottom-color: rgb(39 39 42);
+}
+
+.doc-prose h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+  scroll-margin-top: 5rem;
+}
+
+.doc-prose h4 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 1.25rem;
+  margin-bottom: 0.4rem;
+  scroll-margin-top: 5rem;
+}
+
+.doc-prose p {
+  margin-top: 0.85rem;
+  margin-bottom: 0.85rem;
+  line-height: 1.75;
+}
+
+.doc-prose ul,
+.doc-prose ol {
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-left: 1.5rem;
+}
+
+.doc-prose ul {
+  list-style-type: disc;
+}
+
+.doc-prose ol {
+  list-style-type: decimal;
+}
+
+.doc-prose li {
+  margin-top: 0.35rem;
+  margin-bottom: 0.35rem;
+  line-height: 1.7;
+}
+
+.doc-prose a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dark .doc-prose a {
+  color: #60a5fa;
+}
+
+.doc-prose code:not(pre code) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875em;
+  padding: 0.15em 0.4em;
+  border-radius: 0.3rem;
+  background-color: rgb(244 244 245);
+  border: 1px solid rgb(228 228 231);
+}
+.dark .doc-prose code:not(pre code) {
+  background-color: rgb(39 39 42);
+  border-color: rgb(63 63 70);
+}
+
+.doc-prose pre {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.15rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  background-color: rgb(24 24 27);
+  color: rgb(244 244 245);
+  border: 1px solid rgb(39 39 42);
+}
+
+.doc-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.doc-prose th,
+.doc-prose td {
+  border: 1px solid rgb(228 228 231);
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+  vertical-align: top;
+}
+.dark .doc-prose th,
+.dark .doc-prose td {
+  border-color: rgb(39 39 42);
+}
+
+.doc-prose th {
+  background-color: rgb(244 244 245);
+  font-weight: 600;
+}
+.dark .doc-prose th {
+  background-color: rgb(24 24 27);
+}

@@ -1,52 +1,52 @@
 ---
-title: "Specification"
-description: "The complete format specification for Agent Skills."
+title: "格式规范"
+description: "Agent Skills 的完整格式规范。"
 ---
 
-## Directory structure
+## 目录结构
 
-A skill is a directory containing, at minimum, a `SKILL.md` file:
+一个 Skill 是一个至少包含 `SKILL.md` 文件的目录：
 
 ```
 skill-name/
-├── SKILL.md          # Required: metadata + instructions
-├── scripts/          # Optional: executable code
-├── references/       # Optional: documentation
-├── assets/           # Optional: templates, resources
-└── ...               # Any additional files or directories
+├── SKILL.md          # 必需：元数据 + 指令
+├── scripts/          # 可选：可执行代码
+├── references/       # 可选：参考文档
+├── assets/           # 可选：模板、资源
+└── ...               # 其他任意文件或目录
 ```
 
-## `SKILL.md` format
+## `SKILL.md` 格式
 
-The `SKILL.md` file must contain YAML frontmatter followed by Markdown content.
+`SKILL.md` 文件必须包含 YAML frontmatter，后跟 Markdown 正文内容。
 
 ### Frontmatter
 
-| Field | Required | Constraints |
-|-------|----------|-------------|
-| `name` | Yes | Max 64 characters. Lowercase letters, numbers, and hyphens only. Must not start or end with a hyphen. |
-| `description` | Yes | Max 1024 characters. Non-empty. Describes what the skill does and when to use it. |
-| `license` | No | License name or reference to a bundled license file. |
-| `compatibility` | No | Max 500 characters. Indicates environment requirements (intended product, system packages, network access, etc.). |
-| `metadata` | No | Arbitrary key-value mapping for additional metadata (a map from string keys to string values). |
-| `allowed-tools` | No | Space-separated string of pre-approved tools the skill may use. (Experimental) |
+| 字段 | 是否必需 | 约束条件 |
+|------|----------|----------|
+| `name` | 是 | 最多 64 个字符。仅限小写字母、数字和连字符。不得以连字符开头或结尾。 |
+| `description` | 是 | 最多 1024 个字符。非空。描述 Skill 的功能及何时使用它。 |
+| `license` | 否 | 许可证名称或指向随附许可证文件的引用。 |
+| `compatibility` | 否 | 最多 500 个字符。指明环境要求（目标产品、系统软件包、网络访问等）。 |
+| `metadata` | 否 | 用于存放额外元数据的任意键值对映射（字符串键到字符串值的映射）。 |
+| `allowed-tools` | 否 | 以空格分隔的预批准工具列表字符串，表示 Skill 可使用的工具。（实验性） |
 
 <Card>
-**Minimal example:**
+**最小示例：**
 
 ```markdown SKILL.md
 ---
 name: skill-name
-description: A description of what this skill does and when to use it.
+description: 描述该 Skill 的功能以及何时使用它。
 ---
 ```
 
-**Example with optional fields:**
+**包含可选字段的示例：**
 
 ```markdown SKILL.md
 ---
 name: pdf-processing
-description: Extract PDF text, fill forms, merge files. Use when handling PDFs.
+description: 提取 PDF 文本、填写表单、合并文件。在处理 PDF 时使用。
 license: Apache-2.0
 metadata:
   author: example-org
@@ -55,17 +55,17 @@ metadata:
 ```
 </Card>
 
-#### `name` field
+#### `name` 字段
 
-The required `name` field:
-- Must be 1-64 characters
-- May only contain unicode lowercase alphanumeric characters (`a-z`, `0-9`) and hyphens (`-`)
-- Must not start or end with a hyphen (`-`)
-- Must not contain consecutive hyphens (`--`)
-- Must match the parent directory name
+必需的 `name` 字段：
+- 长度必须为 1-64 个字符
+- 只能包含小写字母数字字符（`a-z`、`0-9`）和连字符（`-`）
+- 不得以连字符（`-`）开头或结尾
+- 不得包含连续的连字符（`--`）
+- 必须与父目录名称一致
 
 <Card>
-**Valid examples:**
+**有效示例：**
 ```yaml
 name: pdf-processing
 ```
@@ -76,59 +76,59 @@ name: data-analysis
 name: code-review
 ```
 
-**Invalid examples:**
+**无效示例：**
 ```yaml
-name: PDF-Processing  # uppercase not allowed
+name: PDF-Processing  # 不允许大写字母
 ```
 ```yaml
-name: -pdf  # cannot start with hyphen
+name: -pdf  # 不能以连字符开头
 ```
 ```yaml
-name: pdf--processing  # consecutive hyphens not allowed
+name: pdf--processing  # 不允许连续的连字符
 ```
 </Card>
 
-#### `description` field
+#### `description` 字段
 
-The required `description` field:
-- Must be 1-1024 characters
-- Should describe both what the skill does and when to use it
-- Should include specific keywords that help agents identify relevant tasks
+必需的 `description` 字段：
+- 长度必须为 1-1024 个字符
+- 应当同时描述 Skill 的功能以及何时使用它
+- 应当包含有助于智能体识别相关任务的特定关键词
 
 <Card>
-**Good example:**
+**优秀示例：**
 ```yaml
 description: Extracts text and tables from PDF files, fills PDF forms, and merges multiple PDFs. Use when working with PDF documents or when the user mentions PDFs, forms, or document extraction.
 ```
 
-**Poor example:**
+**较差示例：**
 ```yaml
 description: Helps with PDFs.
 ```
 </Card>
 
-#### `license` field
+#### `license` 字段
 
-The optional `license` field:
-- Specifies the license applied to the skill
-- We recommend keeping it short (either the name of a license or the name of a bundled license file)
+可选的 `license` 字段：
+- 指定应用于该 Skill 的许可证
+- 建议保持简短（可以是许可证名称或随附许可证文件的文件名）
 
 <Card>
-**Example:**
+**示例：**
 ```yaml
 license: Proprietary. LICENSE.txt has complete terms
 ```
 </Card>
 
-#### `compatibility` field
+#### `compatibility` 字段
 
-The optional `compatibility` field:
-- Must be 1-500 characters if provided
-- Should only be included if your skill has specific environment requirements
-- Can indicate intended product, required system packages, network access needs, etc.
+可选的 `compatibility` 字段：
+- 若提供，长度必须为 1-500 个字符
+- 仅在 Skill 有特定环境要求时才需要包含
+- 可指明目标产品、所需的系统软件包、网络访问需求等
 
 <Card>
-**Examples:**
+**示例：**
 ```yaml
 compatibility: Designed for Claude Code (or similar products)
 ```
@@ -141,18 +141,18 @@ compatibility: Requires Python 3.14+ and uv
 </Card>
 
 <Note>
-Most skills do not need the `compatibility` field.
+大多数 Skill 不需要 `compatibility` 字段。
 </Note>
 
-#### `metadata` field
+#### `metadata` 字段
 
-The optional `metadata` field:
-- A map from string keys to string values
-- Clients can use this to store additional properties not defined by the Agent Skills spec
-- We recommend making your key names reasonably unique to avoid accidental conflicts
+可选的 `metadata` 字段：
+- 从字符串键到字符串值的映射
+- 客户端可用它来存储 Agent Skills 规范未定义的附加属性
+- 建议使键名具有足够的唯一性，以避免意外冲突
 
 <Card>
-**Example:**
+**示例：**
 ```yaml
 metadata:
   author: example-org
@@ -160,72 +160,72 @@ metadata:
 ```
 </Card>
 
-#### `allowed-tools` field
+#### `allowed-tools` 字段
 
-The optional `allowed-tools` field:
-- A space-separated string of tools that are pre-approved to run
-- Experimental. Support for this field may vary between agent implementations
+可选的 `allowed-tools` 字段：
+- 以空格分隔的预批准可运行工具字符串
+- 实验性特性。不同智能体实现对本字段的支持程度可能有所不同
 
 <Card>
-**Example:**
+**示例：**
 ```yaml
 allowed-tools: Bash(git:*) Bash(jq:*) Read
 ```
 </Card>
 
-### Body content
+### 正文内容
 
-The Markdown body after the frontmatter contains the skill instructions. There are no format restrictions. Write whatever helps agents perform the task effectively.
+frontmatter 之后的 Markdown 正文包含 Skill 的具体指令。对格式没有限制，编写任何有助于智能体高效完成任务的内容即可。
 
-Recommended sections:
-- Step-by-step instructions
-- Examples of inputs and outputs
-- Common edge cases
+推荐包含的章节：
+- 分步操作指令
+- 输入与输出示例
+- 常见边界情况
 
-Note that the agent will load this entire file once it's decided to activate a skill. Consider splitting longer `SKILL.md` content into referenced files.
+请注意，一旦智能体决定激活某个 Skill，就会加载整个 `SKILL.md` 文件。如果 `SKILL.md` 内容较长，请考虑将其拆分为独立引用的文件。
 
-## Optional directories
+## 可选目录
 
-A skill directory may contain any files and directories beyond the required `SKILL.md`. The conventions below are recommendations for organizing common types of content.
+除了必需的 `SKILL.md` 外，Skill 目录还可以包含任意文件和目录。以下约定是组织常见内容类型的推荐做法。
 
 ### `scripts/`
 
-Contains executable code that agents can run. Scripts should:
-- Be self-contained or clearly document dependencies
-- Include helpful error messages
-- Handle edge cases gracefully
+包含智能体可以运行的可执行代码。脚本应当：
+- 自包含或清晰地记录依赖项
+- 包含有帮助的错误提示信息
+- 优雅地处理边界情况
 
-Supported languages depend on the agent implementation. Common options include Python, Bash, and JavaScript.
+支持的语言取决于智能体实现。常见选项包括 Python、Bash 和 JavaScript。
 
 ### `references/`
 
-Contains additional documentation that agents can read when needed:
-- `REFERENCE.md` - Detailed technical reference
-- `FORMS.md` - Form templates or structured data formats
-- Domain-specific files (`finance.md`, `legal.md`, etc.)
+包含智能体在需要时可以读取的附加文档：
+- `REFERENCE.md` - 详细的技术参考资料
+- `FORMS.md` - 表单模板或结构化数据格式
+- 特定领域的文件（`finance.md`、`legal.md` 等）
 
-Keep individual [reference files](#file-references) focused. Agents load these on demand, so smaller files mean less use of context.
+请保持单个[引用文件](#file-references)内容聚焦。智能体按需加载这些文件，因此文件越小，占用的上下文越少。
 
 ### `assets/`
 
-Contains static resources:
-- Templates (document templates, configuration templates)
-- Images (diagrams, examples)
-- Data files (lookup tables, schemas)
+包含静态资源：
+- 模板（文档模板、配置模板）
+- 图片（示意图、示例图）
+- 数据文件（查询表、Schema）
 
-## Progressive disclosure
+## 渐进式披露
 
-Agents load skills *progressively*, pulling in more detail only as a task calls for it. Skills should be structured to take advantage of this:
+智能体采用*渐进式*方式加载 Skills，仅在任务需要时才拉取更多细节。Skills 的结构设计应当充分利用这一机制：
 
-1. **Metadata** (~100 tokens): The `name` and `description` fields are loaded at startup for all skills
-2. **Instructions** (< 5000 tokens recommended): The full `SKILL.md` body is loaded when the skill is activated
-3. **Resources** (as needed): Files (e.g. those in `scripts/`, `references/`, or `assets/`) are loaded only when required
+1. **元数据**（约 100 tokens）：在启动时为所有 Skills 加载 `name` 和 `description` 字段
+2. **指令**（建议少于 5000 tokens）：在 Skill 被激活时加载完整的 `SKILL.md` 正文
+3. **资源**（按需加载）：仅在需要时加载文件（例如 `scripts/`、`references/` 或 `assets/` 中的文件）
 
-Keep your main `SKILL.md` under 500 lines. Move detailed reference material to separate files.
+请将主 `SKILL.md` 控制在 500 行以内，并将详细的参考资料移至单独的文件中。
 
-## File references
+## 文件引用
 
-When referencing other files in your skill, use relative paths from the skill root:
+在 Skill 中引用其他文件时，请使用相对于 Skill 根目录的相对路径：
 
 ```markdown SKILL.md
 See [the reference guide](references/REFERENCE.md) for details.
@@ -234,14 +234,14 @@ Run the extraction script:
 scripts/extract.py
 ```
 
-Keep file references one level deep from `SKILL.md`. Avoid deeply nested reference chains.
+请将文件引用保持在距 `SKILL.md` 一级深度的范围内，避免过深的嵌套引用链。
 
-## Validation
+## 校验
 
-Use the [skills-ref](https://github.com/agentskills/agentskills/tree/main/skills-ref) reference library to validate your skills:
+使用 [skills-ref](https://github.com/agentskills/agentskills/tree/main/skills-ref) 参考库来校验你的 Skills：
 
 ```bash
 skills-ref validate ./my-skill
 ```
 
-This checks that your `SKILL.md` frontmatter is valid and follows all naming conventions.
+该命令会检查你的 `SKILL.md` frontmatter 是否有效并符合所有命名规范。

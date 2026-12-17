@@ -1,0 +1,54 @@
+name: Sync and Translate Upstream
+
+on:
+  schedule:
+    # Check upstream every 2 hours
+    - cron: "0 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  models: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch upstream repository
+        run: |
+          git remote add upstream https://github.com/agentskills/agentskills.git || git remote set-url upstream https://github.com/agentskills/agentskills.git
+          git fetch upstream main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Sync and translate changed files
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: |
+          python3 scripts/sync_and_translate.py
+
+      - name: Commit and push updates
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            UPSTREAM_SHORT=$(git rev-parse --short upstream/main)
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "chore: sync and translate from upstream (${UPSTREAM_SHORT})"
+            git push
+          else
+            echo "No changes to commit."
+          fi

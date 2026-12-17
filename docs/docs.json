@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "Agent Skills",
+  "name": "Agent Skills 中文文档",
   "colors": {
     "primary": "#7f7f7f",
     "light": "#bfbfbf",
@@ -9,13 +9,13 @@
   },
   "favicon": "/favicon.svg",
   "banner": {
-    "content": "Agent Skills now has an official [Discord server](https://discord.gg/MKPE9g8aUy). See the [announcement](https://github.com/agentskills/agentskills/discussions/273) for details.",
+    "content": "Agent Skills 现已推出官方 [Discord 服务器](https://discord.gg/MKPE9g8aUy)。查看[公告](https://github.com/agentskills/agentskills/discussions/273)了解详情。",
     "dismissible": true
   },
   "navbar": {
     "primary": {
       "type": "github",
-      "href": "https://github.com/agentskills/agentskills"
+      "href": "https://github.com/p-v-q/agentskills-cn"
     }
   },
   "navigation": {
@@ -24,7 +24,7 @@
       "specification",
       "clients",
       {
-        "group": "For skill creators",
+        "group": "Skill 创作者指南",
         "pages": [
           "skill-creation/quickstart",
           "skill-creation/best-practices",
@@ -34,7 +34,7 @@
         ]
       },
       {
-        "group": "For client implementors",
+        "group": "客户端实现指南",
         "pages": [
           "client-implementation/adding-skills-support"
         ]

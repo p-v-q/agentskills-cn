@@ -48,8 +48,8 @@ export const ClientShowcase = ({clients}) => {
     <div>
       <div className="flex justify-end mb-3">
         <div className="inline-flex rounded-md border border-gray-200 dark:border-gray-700 overflow-hidden">
-          <ToggleButton active={state.mode === "shuffle"} onClick={() => dispatch("shuffle")} icon="shuffle" title="Shuffle" />
-          <ToggleButton active={state.mode === "alpha"} onClick={() => dispatch("alpha")} icon="arrow-down-a-z" title="Alphabetical" />
+          <ToggleButton active={state.mode === "shuffle"} onClick={() => dispatch("shuffle")} icon="shuffle" title="随机排序" />
+          <ToggleButton active={state.mode === "alpha"} onClick={() => dispatch("alpha")} icon="arrow-down-a-z" title="按字母排序" />
         </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -64,12 +64,12 @@ export const ClientShowcase = ({clients}) => {
               <div className="border-t border-gray-100 dark:border-gray-800 -mx-5 -mb-3 mt-3 px-5 py-3 bg-gray-50 dark:bg-gray-800/50 rounded-b-lg text-sm text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-5 gap-y-1">
                 {client.instructionsUrl && (
                   <span className="whitespace-nowrap">
-                    <Icon icon="gear" size={14} /> <a href={client.instructionsUrl} className="text-gray-500 dark:text-gray-400">Setup instructions</a>
+                    <Icon icon="gear" size={14} /> <a href={client.instructionsUrl} className="text-gray-500 dark:text-gray-400">配置说明</a>
                   </span>
                 )}
                 {client.sourceCodeUrl && (
                   <span className="whitespace-nowrap">
-                    <Icon icon="code" size={14} /> <a href={client.sourceCodeUrl} className="text-gray-500 dark:text-gray-400">Source code</a>
+                    <Icon icon="code" size={14} /> <a href={client.sourceCodeUrl} className="text-gray-500 dark:text-gray-400">源代码</a>
                   </span>
                 )}
               </div>
