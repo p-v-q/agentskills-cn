@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "../../docs/style.css";
+@source "../../docs/snippets";
+@source "../../docs/**/*.mdx";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -60,12 +62,12 @@
   line-height: 1.7;
 }
 
-.doc-prose a {
+:where(.doc-prose) a {
   color: #2563eb;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.dark .doc-prose a {
+:where(.dark .doc-prose) a {
   color: #60a5fa;
 }
 
